@@ -1,11 +1,23 @@
 """配置管理模块 - 从环境变量加载配置"""
 
 import os
+import logging
+from pathlib import Path
 from dataclasses import dataclass, field
 
 from dotenv import load_dotenv
 
-load_dotenv()
+logger = logging.getLogger(__name__)
+
+# 从项目根目录加载 .env 文件
+_project_root = Path(__file__).resolve().parent.parent.parent
+_env_path = _project_root / ".env"
+if _env_path.exists():
+    load_dotenv(_env_path)
+    logger.info(f"已加载环境配置: {_env_path}")
+else:
+    load_dotenv()
+    logger.warning(f"未找到 .env 文件 ({_env_path})，使用系统环境变量")
 
 
 @dataclass

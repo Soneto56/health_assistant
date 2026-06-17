@@ -3,9 +3,19 @@
 import logging
 from typing import Optional
 
-from openai import OpenAI
+from openai import OpenAI, AuthenticationError
 
 logger = logging.getLogger(__name__)
+
+
+class LLMError(Exception):
+    """LLM 调用异常"""
+    pass
+
+
+class LLMAuthenticationError(LLMError):
+    """LLM 认证失败异常"""
+    pass
 
 
 class LLMClient:
@@ -27,9 +37,14 @@ class LLMClient:
         self.client = OpenAI(api_key=self.api_key, base_url=self.base_url)
 
     def generate(self, prompt: str, system_prompt: str, temperature: float = 0.7) -> str:
-        """调用 LLM API 生成回应"""
+        """调用 LLM API 生成回应
+
+        Raises:
+            LLMAuthenticationError: API 密钥无效或过期
+            LLMError: 其他 LLM 调用错误
+        """
         if self.client is None:
-            return "错误: LLM 客户端未正确初始化"
+            raise LLMError("LLM 客户端未正确初始化")
 
         logger.info("正在调用大语言模型...")
         try:
@@ -44,6 +59,12 @@ class LLMClient:
                 temperature=temperature,
             )
             return response.choices[0].message.content
+        except AuthenticationError as e:
+            logger.error(f"API 认证失败: {e}")
+            raise LLMAuthenticationError(
+                f"API 密钥无效或已过期，请前往 DeepSeek 平台获取新的 API Key 并更新 .env 文件。\n"
+                f"原始错误: {e}"
+            ) from e
         except Exception as e:
             logger.error(f"调用语言模型服务时出错: {e}")
-            return f"错误: 调用语言模型服务时出错 - {e}"
+            raise LLMError(f"调用语言模型服务时出错: {e}") from e

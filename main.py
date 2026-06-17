@@ -1,10 +1,9 @@
 """智能健康管理助手 - 入口文件"""
 
 import sys
+import io
 from src.agent import HealthAssistantAgent
 from src.config import get_config
-import sys
-import io
 
 # 设置标准输出编码为 UTF-8
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
@@ -18,6 +17,16 @@ def main():
     print("🎯 " + "=" * 60)
 
     config = get_config()
+
+    # 启动时检查 API 密钥
+    if not config.llm.api_key:
+        print("\n⚠️  未检测到 API Key！")
+        print("请按以下步骤配置：")
+        print("1. 前往 https://platform.deepseek.com 获取 API Key")
+        print("2. 打开项目根目录下的 .env 文件")
+        print("3. 设置 HEALTH_ASSISTANT_API_KEY=你的API密钥")
+        print("4. 重新运行程序")
+        return
 
     assistant = HealthAssistantAgent(config=config)
 

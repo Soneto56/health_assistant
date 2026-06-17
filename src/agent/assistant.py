@@ -5,7 +5,7 @@ import re
 from typing import Dict, Any, List, Callable, Optional
 
 from src.config import AppConfig, get_config
-from src.llm import LLMClient
+from src.llm import LLMClient, LLMError, LLMAuthenticationError
 from src.memory import ContextMemory, ShortTermMemory, LongTermMemory
 from src.rag import HealthRAGSystem
 from src.tools import get_health_news, calculate_bmi
@@ -158,7 +158,22 @@ class HealthAssistantAgent:
             print(f"--- 循环 {i + 1} ---")
 
             full_prompt = "\n".join(self.conversation_history)
-            llm_output = self.llm.generate(full_prompt, AGENT_SYSTEM_PROMPT)
+            try:
+                llm_output = self.llm.generate(full_prompt, AGENT_SYSTEM_PROMPT)
+            except LLMAuthenticationError as e:
+                logger.error(f"LLM 认证失败: {e}")
+                return (
+                    f"❌ API 密钥无效或已过期。\n\n"
+                    f"请按以下步骤修复：\n"
+                    f"1. 前往 https://platform.deepseek.com 获取新的 API Key\n"
+                    f"2. 打开项目根目录下的 .env 文件\n"
+                    f"3. 将 HEALTH_ASSISTANT_API_KEY 的值替换为新的 Key\n"
+                    f"4. 重新运行程序\n\n"
+                    f"详细错误: {e}"
+                )
+            except LLMError as e:
+                logger.error(f"LLM 调用失败: {e}")
+                return f"❌ 调用 AI 服务失败: {e}\n\n请检查网络连接和 API 配置后重试。"
 
             self.context_memory.add(f"助手: {llm_output}")
 
